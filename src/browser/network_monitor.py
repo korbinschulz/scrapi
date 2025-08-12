@@ -19,11 +19,18 @@ class NetworkMonitor:
             "/api/",
             "/v1/",
             "/v2/",
+            "/v3/",
             "/graphql",
             ".json",
             "/data/",
             "/ajax/",
             "/rest/",
+            "/rpc/",
+            "/_next/",
+            "/json/",
+            "?_rsc=",  # React Server Components
+            "/fetch/",
+            "/load/",
         ]
 
     async def setup_interceptors(self, page: Page) -> list[NetworkExchange]:

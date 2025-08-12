@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scrapi - Intelligent API Generation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Verdana, Geneva, sans-serif;
+            font-size: 10pt;
+            background-color: #f6f6ef;
+            color: #000;
+            line-height: 1.4;
+        }
+
+        .header {
+            background-color: #ff6600;
+            padding: 8px;
+            border-bottom: 1px solid #ff6600;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo {
+            font-weight: bold;
+            color: white;
+            text-decoration: none;
+            font-size: 12pt;
+            margin-right: 8px;
+        }
+
+        .tagline {
+            color: white;
+            font-size: 9pt;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .main-form {
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .form-title {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="url"], textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-family: inherit;
+            font-size: 10pt;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .generate-btn {
+            background-color: #ff6600;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 10pt;
+            font-weight: bold;
+        }
+
+        .generate-btn:hover {
+            background-color: #e55a00;
+        }
+
+        .generate-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 3px;
+            display: none;
+        }
+
+        .status.loading {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            display: block;
+        }
+
+        .status.success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            display: block;
+        }
+
+        .status.error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            display: block;
+        }
+
+        .api-result {
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .api-header {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .api-title {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .api-meta {
+            font-size: 9pt;
+            color: #666;
+        }
+
+        .api-details {
+            margin-bottom: 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            margin-bottom: 8px;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            min-width: 120px;
+            color: #555;
+        }
+
+        .detail-value {
+            color: #333;
+            word-break: break-all;
+        }
+
+        .confidence-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 9pt;
+            font-weight: bold;
+        }
+
+        .confidence-high {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .confidence-medium {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .confidence-low {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .test-section {
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+
+        .test-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .test-controls {
+            margin-bottom: 15px;
+        }
+
+        .test-btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 10pt;
+            margin-right: 10px;
+        }
+
+        .test-btn:hover {
+            background-color: #0056b3;
+        }
+
+        .test-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .response-container {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 3px;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 9pt;
+            max-height: 400px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            display: none;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #ff6600;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 9pt;
+            border-top: 1px solid #eee;
+            margin-top: 40px;
+        }
+
+        .footer a {
+            color: #ff6600;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <a href="#" class="logo">Scrapi</a>
+            <span class="tagline">Intelligent API Generation from Web Pages</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="main-form">
+            <div class="form-title">Generate API from Website</div>
+            
+            <form id="generateForm">
+                <div class="form-group">
+                    <label for="url">Website URL:</label>
+                    <input 
+                        type="url" 
+                        id="url" 
+                        name="url" 
+                        placeholder="https://example.com"
+                        required
+                    >
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">Data Description:</label>
+                    <textarea 
+                        id="description" 
+                        name="description" 
+                        placeholder="Describe what data you want to extract (e.g., 'top 10 story titles and links', 'product prices and names', 'article title and summary')"
+                        required
+                    ></textarea>
+                </div>
+                
+                <button type="submit" class="generate-btn" id="generateBtn">
+                    Generate API
+                </button>
+                
+                <div class="status" id="status"></div>
+            </form>
+        </div>
+
+        <div class="api-result" id="apiResult">
+            <div class="api-header">
+                <div class="api-title" id="apiTitle">Generated API</div>
+                <div class="api-meta" id="apiMeta"></div>
+            </div>
+            
+            <div class="api-details" id="apiDetails"></div>
+            
+            <div class="test-section">
+                <div class="test-title">Test Your API</div>
+                <div class="test-controls">
+                    <button class="test-btn" id="testBtn">Test API</button>
+                    <button class="test-btn" id="copyBtn">Copy Endpoint</button>
+                </div>
+                <div class="response-container" id="responseContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Built with ❤️ using <a href="#">Scrapi</a> - 
+        Powered by AI for intelligent web data extraction
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let currentApi = null;
+
+        document.getElementById('generateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const url = document.getElementById('url').value;
+            const description = document.getElementById('description').value;
+            
+            await generateAPI(url, description);
+        });
+
+        document.getElementById('testBtn').addEventListener('click', async () => {
+            if (currentApi) {
+                await testAPI();
+            }
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            if (currentApi) {
+                navigator.clipboard.writeText(currentApi.endpoint_url);
+                showStatus('Endpoint URL copied to clipboard!', 'success');
+            }
+        });
+
+        async function generateAPI(url, description) {
+            const generateBtn = document.getElementById('generateBtn');
+            const status = document.getElementById('status');
+            const apiResult = document.getElementById('apiResult');
+            
+            // Show loading state
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<span class="loading-spinner"></span>Generating...';
+            showStatus('🤖 Analyzing website with AI...', 'loading');
+            apiResult.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${API_BASE}/generate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        data_description: description,
+                        output_format: 'json'
+                    })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Failed to generate API');
+                }
+                
+                const result = await response.json();
+                currentApi = result;
+                
+                showStatus('✅ API generated successfully!', 'success');
+                displayAPIResult(result, url, description);
+                
+            } catch (error) {
+                showStatus(`❌ Error: ${error.message}`, 'error');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = 'Generate API';
+            }
+        }
+
+        async function testAPI() {
+            const testBtn = document.getElementById('testBtn');
+            const responseContainer = document.getElementById('responseContainer');
+            const originalUrl = document.getElementById('url').value;
+            
+            testBtn.disabled = true;
+            testBtn.innerHTML = '<span class="loading-spinner"></span>Testing...';
+            responseContainer.style.display = 'block';
+            responseContainer.textContent = 'Loading...';
+            
+            try {
+                const response = await fetch(`${currentApi.endpoint_url}?url=${encodeURIComponent(originalUrl)}`, {
+                    headers: {
+                        'X-API-Key': currentApi.api_key
+                    }
+                });
+                
+                const result = await response.json();
+                responseContainer.textContent = JSON.stringify(result, null, 2);
+                
+            } catch (error) {
+                responseContainer.textContent = `Error: ${error.message}`;
+            } finally {
+                testBtn.disabled = false;
+                testBtn.innerHTML = 'Test API';
+            }
+        }
+
+        function displayAPIResult(api, originalUrl, description) {
+            const apiResult = document.getElementById('apiResult');
+            const apiTitle = document.getElementById('apiTitle');
+            const apiMeta = document.getElementById('apiMeta');
+            const apiDetails = document.getElementById('apiDetails');
+            
+            // Set title and meta
+            apiTitle.textContent = `API for: ${originalUrl}`;
+            apiMeta.textContent = `Intent: ${description}`;
+            
+            // Confidence badge
+            const confidence = Math.round(api.confidence_score * 100);
+            let confidenceClass = 'confidence-low';
+            if (confidence >= 80) confidenceClass = 'confidence-high';
+            else if (confidence >= 60) confidenceClass = 'confidence-medium';
+            
+            // Build details
+            apiDetails.innerHTML = `
+                <div class="detail-row">
+                    <div class="detail-label">API ID:</div>
+                    <div class="detail-value">${api.api_id}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Endpoint:</div>
+                    <div class="detail-value">${api.endpoint_url}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Method:</div>
+                    <div class="detail-value">${api.extraction_method}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Confidence:</div>
+                    <div class="detail-value">
+                        <span class="confidence-badge ${confidenceClass}">${confidence}%</span>
+                    </div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">API Key:</div>
+                    <div class="detail-value">${api.api_key}</div>
+                </div>
+            `;
+            
+            apiResult.style.display = 'block';
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+
+        // Example URLs for quick testing
+        const examples = [
+            {
+                url: 'https://news.ycombinator.com',
+                description: 'Extract the top 10 story titles and links from the front page'
+            },
+            {
+                url: 'https://en.wikipedia.org/wiki/Artificial_intelligence',
+                description: 'Extract the article title and first paragraph summary'
+            }
+        ];
+
+        // Add example buttons (optional)
+        function addExampleButtons() {
+            const form = document.getElementById('generateForm');
+            const exampleDiv = document.createElement('div');
+            exampleDiv.innerHTML = `
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee;">
+                    <div style="font-size: 9pt; color: #666; margin-bottom: 8px;">Quick Examples:</div>
+                    ${examples.map((ex, i) => 
+                        `<button type="button" class="test-btn" onclick="fillExample(${i})" style="margin-right: 8px; margin-bottom: 5px; font-size: 9pt; padding: 4px 8px;">
+                            ${ex.url.includes('news.ycombinator') ? 'Hacker News' : 'Wikipedia'}
+                        </button>`
+                    ).join('')}
+                </div>
+            `;
+            form.appendChild(exampleDiv);
+        }
+
+        function fillExample(index) {
+            const example = examples[index];
+            document.getElementById('url').value = example.url;
+            document.getElementById('description').value = example.description;
+        }
+
+        // Initialize
+        addExampleButtons();
+    </script>
+</body>
+</html>

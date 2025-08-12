@@ -6,6 +6,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.browser import BrowserPool
 from src.core.config import get_settings
@@ -65,6 +66,9 @@ app.add_middleware(RateLimitMiddleware)
 
 app.include_router(router)
 
+# Mount static files for frontend
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 
 @app.exception_handler(ScrapiError)
 async def scrapi_exception_handler(request, exc: ScrapiError):
@@ -89,12 +93,8 @@ async def general_exception_handler(request, exc: Exception):
 
 @app.get("/")
 async def root():
-    return {
-        "name": "Scrapi",
-        "version": "0.1.0",
-        "status": "running",
-        "documentation": "/docs",
-    }
+    from fastapi.responses import FileResponse
+    return FileResponse("static/index.html")
 
 
 @app.get("/health")
