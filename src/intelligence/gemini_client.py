@@ -49,6 +49,9 @@ class GeminiClient:
         try:
             logger.debug(f"Sending prompt to Gemini (length: {len(prompt)} chars)")
             
+            # Log first 500 chars of prompt for debugging
+            logger.debug(f"Prompt preview: {prompt[:500]}...")
+            
             response = self.model.generate_content(prompt)
             
             if not response.text:
@@ -57,10 +60,29 @@ class GeminiClient:
             try:
                 result = json.loads(response.text)
                 logger.debug("Successfully parsed JSON response from Gemini")
+                
+                # Log key parts of response for debugging
+                if 'data_found' in result:
+                    logger.info(f"Gemini Phase 1 result: data_found={result.get('data_found')}, confidence={result.get('confidence', 'N/A')}")
+                    if result.get('extracted_data'):
+                        logger.debug(f"Extracted data sample: {str(result.get('extracted_data'))[:200]}")
+                
+                if 'match_found' in result:
+                    api_url = result.get('api_url', 'None')
+                    api_url_display = api_url[:100] if api_url else 'None'
+                    reason = result.get('reason', 'No reason provided')
+                    confidence = result.get('confidence', 0)
+                    logger.info(f"Gemini Phase 2 result: match_found={result.get('match_found')}, API={api_url_display}")
+                    logger.info(f"Gemini reasoning: {reason}")
+                    logger.info(f"Gemini confidence: {confidence}")
+                    
+                    # Log the full response for debugging
+                    logger.debug(f"Full Phase 2 response: {json.dumps(result, indent=2)}")
+                
                 return result
             except json.JSONDecodeError as e:
                 logger.error(f"Failed to parse Gemini response as JSON: {e}")
-                logger.debug(f"Raw response: {response.text}")
+                logger.debug(f"Raw response: {response.text[:500]}...")
                 raise GeminiError(f"Invalid JSON response: {str(e)}")
                 
         except Exception as e:
@@ -69,6 +91,42 @@ class GeminiClient:
             logger.error(f"Gemini API error: {e}")
             raise GeminiError(f"API request failed: {str(e)}")
 
+    async def find_data_in_html(
+        self,
+        html_content: str,
+        user_intent: str,
+        url: str,
+    ) -> dict[str, Any]:
+        """Phase 1: Find specific data in HTML matching user intent."""
+        from .prompts import PromptTemplates
+        
+        prompt = PromptTemplates.create_phase1_html_analysis_prompt(
+            html_content=html_content,
+            user_intent=user_intent,
+            url=url,
+        )
+        
+        logger.info(f"Phase 1: Finding data in HTML for: '{user_intent}'")
+        return await self.generate_response(prompt)
+    
+    async def match_data_to_apis(
+        self,
+        html_data: dict[str, Any],
+        api_data: list[dict[str, Any]],
+        user_intent: str,
+    ) -> dict[str, Any]:
+        """Phase 2: Match HTML data to API responses."""
+        from .prompts import PromptTemplates
+        
+        prompt = PromptTemplates.create_phase2_api_matching_prompt(
+            html_data=html_data,
+            api_data=api_data,
+            user_intent=user_intent,
+        )
+        
+        logger.info(f"Phase 2: Matching data to {len(api_data)} API endpoints")
+        return await self.generate_response(prompt)
+    
     async def analyze_page_content(
         self,
         html_content: str,
@@ -76,6 +134,7 @@ class GeminiClient:
         user_intent: str,
         url: str,
     ) -> dict[str, Any]:
+        """Legacy method for backward compatibility."""
         from .prompts import PromptTemplates
         
         prompt = PromptTemplates.create_analysis_prompt(

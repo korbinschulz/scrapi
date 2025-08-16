@@ -19,7 +19,7 @@ class ViewportSize:
 @dataclass
 class BrowserConfig:
     headless: bool = True
-    timeout: int = 30000
+    timeout: int = 90000
     viewport: ViewportSize = field(default_factory=ViewportSize)
     user_agent: str | None = None
     executable_path: str | None = None
@@ -67,7 +67,7 @@ class AnalysisRequest:
     data_description: str
     output_format: str = "json"
     refresh_interval: int | None = None
-    max_wait_time: int = 30000
+    max_wait_time: int = 90000
     follow_redirects: bool = True
     custom_headers: dict[str, str] = field(default_factory=dict)
 
