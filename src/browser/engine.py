@@ -48,6 +48,9 @@ class BrowserEngine:
                     "--disable-dev-shm-usage",
                     "--disable-web-security",
                     "--no-sandbox",
+                    "--disable-http2",  # Fix HTTP2 protocol errors
+                    "--ignore-certificate-errors",
+                    "--disable-features=IsolateOrigins,site-per-process",
                 ],
                 handle_sigint=self.config.handle_sigint,
                 handle_sigterm=self.config.handle_sigterm,
@@ -86,8 +89,9 @@ class BrowserEngine:
                     "width": self.config.viewport.width,
                     "height": self.config.viewport.height,
                 },
-                user_agent=self.config.user_agent,
-                ignore_https_errors=self.config.ignore_https_errors,
+                user_agent=self.config.user_agent or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                ignore_https_errors=True,  # Always ignore HTTPS errors
+                bypass_csp=True,  # Bypass Content Security Policy
             )
             yield context
         finally:
@@ -142,10 +146,14 @@ class BrowserEngine:
                 network_exchanges = await monitor.setup_interceptors(page)
 
             try:
+                # Use a more lenient wait strategy for problematic sites
+                timeout_ms = self.config.timeout or 90000
+                logger.info(f"Loading page with timeout: {timeout_ms}ms")
+                
                 response = await page.goto(
                     url,
-                    wait_until="networkidle",
-                    timeout=self.config.timeout,
+                    wait_until="domcontentloaded",  # Changed from networkidle to be less strict
+                    timeout=timeout_ms,
                 )
 
                 if wait_for_selector:
@@ -154,7 +162,14 @@ class BrowserEngine:
                         timeout=self.config.timeout,
                     )
 
-                await page.wait_for_load_state("networkidle")
+                # Try to wait for network idle but don't fail if it times out
+                try:
+                    await page.wait_for_load_state(
+                        "networkidle", 
+                        timeout=5000  # Only wait 5 seconds for network idle
+                    )
+                except Exception as e:
+                    logger.warning(f"Network idle timeout (continuing anyway): {e}")
 
                 html_content = await page.content()
                 final_url = page.url

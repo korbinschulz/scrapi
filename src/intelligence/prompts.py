@@ -5,12 +5,227 @@ from typing import Any
 class PromptTemplates:
     
     @staticmethod
+    def create_phase1_html_analysis_prompt(
+        html_content: str,
+        user_intent: str,
+        url: str,
+    ) -> str:
+        """Phase 1: Find the actual data in HTML that matches user intent."""
+        html_sample = html_content[:15000] + "..." if len(html_content) > 15000 else html_content
+        
+        return f"""
+You are an expert at finding specific data in HTML pages. Your task is to identify the EXACT data that the user is looking for.
+
+**Target URL**: {url}
+**User Request**: "{user_intent}"
+
+**HTML Content**:
+```html
+{html_sample}
+```
+
+**Your Task**:
+Find the SPECIFIC data in the HTML that matches what the user is looking for. Extract actual values, not just locations.
+
+**Response Format** (return valid JSON only):
+```json
+{{
+  "data_found": true | false,
+  "confidence": 0.0-1.0,
+  "summary": "Brief description of what data was found",
+  "extracted_data": {{
+    "field_name": "actual_value_from_html",
+    "field_name2": "actual_value2_from_html"
+  }},
+  "data_examples": [
+    "Actual text or values found in HTML",
+    "More examples of the data"
+  ],
+  "selectors": [
+    {{
+      "selector": "CSS selector that targets this data",
+      "description": "What this selector captures",
+      "sample_value": "Example value from this selector",
+      "multiple": true | false
+    }}
+  ],
+  "data_structure": {{
+    "field_name": "data_type (string, number, array, etc)"
+  }},
+  "location_hints": "Where in the page structure this data appears (header, main content, sidebar, etc)"
+}}
+```
+
+**Important**:
+1. Extract ACTUAL VALUES from the HTML, not just descriptions
+2. If looking for prices, find actual prices like "$12.99" or "0.00234 ETH"
+3. If looking for names/titles, find the actual names like "Bitcoin" or "Apple Inc."
+4. Be specific - don't just say "found data", show what you found
+5. Include multiple examples if the data appears multiple times
+6. **JavaScript-rendered sites**: If you see mostly empty containers, loading spinners, or minimal content, this likely means the page loads data via JavaScript APIs after the initial HTML load. In this case, set data_found=false and note this in your response.
+"""
+    
+    @staticmethod
+    def create_phase2_api_matching_prompt(
+        html_data: dict[str, Any],
+        api_data: list[dict[str, Any]],
+        user_intent: str,
+    ) -> str:
+        """Phase 2: Match the HTML data to API responses."""
+        
+        # Handle JavaScript-rendered sites differently
+        if html_data.get("javascript_rendered"):
+            return f"""
+You are an expert at analyzing API responses for JavaScript-rendered websites. The HTML had minimal content because the page loads data dynamically via JavaScript APIs.
+
+**User Request**: "{user_intent}"
+
+**Site Analysis**: This appears to be a JavaScript-rendered site where content is loaded via API calls after the initial page load.
+
+**Available API Responses** ({len(api_data)} APIs):
+```json
+{json.dumps(api_data, indent=2)}
+```
+
+**Your Task**:
+Find which API endpoint contains the data that matches the user's request. Look for actual content that would satisfy their intent.
+
+**Response Format** (return valid JSON only):
+```json
+{{
+  "match_found": true | false,
+  "confidence": 0.0-1.0,
+  "api_url": "URL of the matching API or null",
+  "reason": "Explanation of why this API matches (or why none match)",
+  "data_mapping": {{
+    "field_name": "api_field_path_containing_the_data"
+  }},
+  "sample_data": {{
+    "example_item_1": "First item found that matches intent",
+    "example_item_2": "Second item found that matches intent", 
+    "data_pattern": "Description of the data structure pattern found"
+  }},
+  "field_mapping": {{
+    "title_field": "API field containing titles/names",
+    "score_field": "API field containing votes/scores/metrics",
+    "data_path": "Path to the main data array (e.g., 'data.posts' or 'edges')"
+  }},
+  "api_contains_extra_data": true | false,
+  "coverage": "What percentage of requested data this API provides (0-100)"
+}}
+```
+
+**CONTENT VALIDATION APPROACH**:
+IMPORTANT: You must verify that the API response contains the ACTUAL DATA the user is looking for.
+- Look at the actual values in the JSON, not just field names
+- If user wants "story titles", the API must contain actual story title text
+- If user wants "prices", the API must contain actual price values (e.g., "$12.99", "0.003 ETH")
+- Do NOT select an API just because it has the right structure - it must have the right DATA
+
+**What to Look For Based on User Intent**:
+
+**Posts/Articles/Content**:
+- Arrays of objects with title/name/headline fields
+- Text content, descriptions, or summaries  
+- Metadata like author, date, category
+- Engagement metrics (views, likes, shares)
+
+**Products/Items**:
+- Lists with product names, titles, or identifiers
+- Prices, ratings, or descriptions
+- Categories, tags, or classifications
+- Inventory or availability data
+
+**Social Media**:
+- Post titles, content, or captions
+- User interactions (likes, votes, comments, shares)
+- User information (names, profiles)
+- Timestamps and social metrics
+
+**UNIVERSAL DATA PATTERNS**:
+1. **GraphQL**: `edges[].node`, `data.items`, `rehydrate` cache
+2. **REST**: Direct arrays, `results[]`, `data[]`, pagination
+3. **Nested**: Look 2-3 levels deep in JSON structure
+4. **Mixed Formats**: API might have more fields than HTML shows
+
+**CONFIDENCE SCORING**:
+- High (0.8-1.0): Multiple matching patterns + right data types
+- Medium (0.5-0.7): Some patterns match but structure differs  
+- Low (0.2-0.4): Minimal pattern match or wrong data types
+"""
+        
+        return f"""
+You are an expert at matching data between HTML and API responses. Your task is to find which API (if any) returns the same data that was found in the HTML.
+
+**User Request**: "{user_intent}"
+
+**Data Found in HTML**:
+```json
+{json.dumps(html_data, indent=2)}
+```
+
+**Available API Responses** ({len(api_data)} APIs):
+```json
+{json.dumps(api_data, indent=2)}
+```
+
+**Your Task**:
+Determine which API endpoint (if any) contains the same data that was found in the HTML. The data might be formatted differently but should represent the same information.
+
+**Response Format** (return valid JSON only):
+```json
+{{
+  "match_found": true | false,
+  "confidence": 0.0-1.0,
+  "api_url": "URL of the matching API or null",
+  "reason": "Explanation of why this API matches (or why none match)",
+  "data_mapping": {{
+    "html_field": "api_field_path",
+    "html_field2": "api_field_path2"
+  }},
+  "transformations_needed": [
+    "List of any data transformations the frontend might be doing"
+  ],
+  "api_contains_extra_data": true | false,
+  "coverage": "What percentage of requested data this API provides (0-100)"
+}}
+```
+
+**SEMANTIC MATCHING GUIDELINES**:
+1. **Focus on DATA PATTERNS, not exact values**:
+   - User wants "posts and votes" → Look for arrays with text + numbers
+   - User wants "products and prices" → Look for lists with names + currency/numbers
+   - User wants "articles and views" → Look for content with engagement metrics
+
+2. **Common Data Transformations**:
+   - API: `{"title": "Product Name", "votes": 123}` ↔ HTML: "Product Name (123 votes)"
+   - API: `edges[].node.{name, score}` ↔ HTML: List items with names and scores
+   - API: Nested objects ↔ HTML: Flattened display
+
+3. **Structure Flexibility**:
+   - API might be GraphQL (`edges/nodes`) vs HTML flat lists
+   - API might have more fields than HTML displays
+   - API might use different field names (`title` vs `name` vs `heading`)
+
+4. **Multi-Level Analysis**:
+   - Check 2-3 levels deep in JSON responses
+   - Look inside `data`, `results`, `items`, `edges`, `nodes`
+   - Consider pagination/infinite scroll APIs
+
+5. **Intent-Based Scoring**:
+   - Does this API contain the TYPE of data user wants?
+   - Are there enough items to satisfy the request?
+   - Does the structure make sense for the user's intent?
+"""
+    
+    @staticmethod
     def create_analysis_prompt(
         html_content: str,
         network_data: list[dict[str, Any]],
         user_intent: str,
         url: str,
     ) -> str:
+        """Legacy prompt for fallback - kept for compatibility."""
         html_sample = html_content[:15000] + "..." if len(html_content) > 15000 else html_content
         
         api_calls_summary = []

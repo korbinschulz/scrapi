@@ -24,11 +24,14 @@ class Settings(BaseSettings):
 
     # Browser Configuration
     browser_headless: bool = Field(default=True, env="BROWSER_HEADLESS")
-    browser_timeout: int = Field(default=30000, env="BROWSER_TIMEOUT")
+    browser_timeout: int = Field(default=90000, env="BROWSER_TIMEOUT")
     browser_pool_size: int = Field(default=5, env="BROWSER_POOL_SIZE")
-    browser_user_agent: str | None = Field(default=None, env="BROWSER_USER_AGENT")
-    browser_viewport_width: int = Field(default=1920, env="BROWSER_VIEWPORT_WIDTH")
-    browser_viewport_height: int = Field(default=1080, env="BROWSER_VIEWPORT_HEIGHT")
+    browser_user_agent: str | None = Field(
+        default=None, env="BROWSER_USER_AGENT")
+    browser_viewport_width: int = Field(
+        default=1920, env="BROWSER_VIEWPORT_WIDTH")
+    browser_viewport_height: int = Field(
+        default=1080, env="BROWSER_VIEWPORT_HEIGHT")
 
     # Server Configuration
     host: str = Field(default="0.0.0.0", env="HOST")
@@ -38,7 +41,8 @@ class Settings(BaseSettings):
     workers: int = Field(default=1, env="WORKERS")
 
     # API Generation
-    api_base_url: str = Field(default="http://localhost:8000", env="API_BASE_URL")
+    api_base_url: str = Field(
+        default="http://localhost:8000", env="API_BASE_URL")
     max_concurrent_apis: int = Field(default=100, env="MAX_CONCURRENT_APIS")
     default_cache_ttl: int = Field(default=300, env="DEFAULT_CACHE_TTL")
     api_key_length: int = Field(default=32, env="API_KEY_LENGTH")

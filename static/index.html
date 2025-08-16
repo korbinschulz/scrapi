@@ -470,11 +470,6 @@
             apiTitle.textContent = `API for: ${originalUrl}`;
             apiMeta.textContent = `Intent: ${description}`;
             
-            // Confidence badge
-            const confidence = Math.round(api.confidence_score * 100);
-            let confidenceClass = 'confidence-low';
-            if (confidence >= 80) confidenceClass = 'confidence-high';
-            else if (confidence >= 60) confidenceClass = 'confidence-medium';
             
             // Build details
             apiDetails.innerHTML = `
@@ -489,12 +484,6 @@
                 <div class="detail-row">
                     <div class="detail-label">Method:</div>
                     <div class="detail-value">${api.extraction_method}</div>
-                </div>
-                <div class="detail-row">
-                    <div class="detail-label">Confidence:</div>
-                    <div class="detail-value">
-                        <span class="confidence-badge ${confidenceClass}">${confidence}%</span>
-                    </div>
                 </div>
                 <div class="detail-row">
                     <div class="detail-label">API Key:</div>
